@@ -9,74 +9,6 @@
     "schemas": {}
   },
   "paths": {
-    "/health": {
-      "get": {
-        "summary": "Liveness and database connectivity",
-        "tags": [
-          "health"
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
-                    },
-                    "database": {
-                      "type": "string",
-                      "enum": [
-                        "up"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "status",
-                    "database"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "degraded"
-                      ]
-                    },
-                    "database": {
-                      "type": "string",
-                      "enum": [
-                        "down"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "status",
-                    "database"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/places": {
       "post": {
         "summary": "Create a place (RN-01, RN-03)",
@@ -93,9 +25,9 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 2,
+                    "minLength": 1,
                     "maxLength": 100,
-                    "description": "Place name (2–100 characters after trimming)",
+                    "description": "Place name (required, up to 100 characters after trimming)",
                     "example": "Parque da Aclimação"
                   },
                   "category": {
@@ -122,34 +54,25 @@
                     ],
                     "description": "Environment; must be compatible with the category (RN-01 table)"
                   },
-                  "location": {
-                    "type": "object",
-                    "properties": {
-                      "lat": {
-                        "type": "number",
-                        "minimum": -90,
-                        "maximum": 90,
-                        "example": -23.5735
-                      },
-                      "lon": {
-                        "type": "number",
-                        "minimum": -180,
-                        "maximum": 180,
-                        "example": -46.6309
-                      }
-                    },
-                    "required": [
-                      "lat",
-                      "lon"
-                    ],
-                    "additionalProperties": false,
-                    "description": "WGS84 coordinate in decimal degrees"
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "Latitude in decimal degrees (WGS84)",
+                    "example": -23.5735
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180,
+                    "description": "Longitude in decimal degrees (WGS84)",
+                    "example": -46.6309
                   },
                   "description": {
                     "type": "string",
-                    "minLength": 10,
+                    "minLength": 1,
                     "maxLength": 280,
-                    "description": "Short description (10–280 characters after trimming; line breaks allowed)",
+                    "description": "Short description (required, up to 280 characters after trimming)",
                     "example": "Parque urbano com lago, pista de caminhada e muitas árvores."
                   }
                 },
@@ -157,7 +80,8 @@
                   "name",
                   "category",
                   "environment",
-                  "location",
+                  "lat",
+                  "lon",
                   "description"
                 ],
                 "additionalProperties": false
@@ -203,21 +127,11 @@
                       ],
                       "description": "Environment; must be compatible with the category (RN-01 table)"
                     },
-                    "location": {
-                      "type": "object",
-                      "properties": {
-                        "lat": {
-                          "type": "number"
-                        },
-                        "lon": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "lat",
-                        "lon"
-                      ],
-                      "additionalProperties": false
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
                     },
                     "description": {
                       "type": "string"
@@ -250,7 +164,8 @@
                     "name",
                     "category",
                     "environment",
-                    "location",
+                    "lat",
+                    "lon",
                     "description",
                     "createdAt",
                     "updatedAt",
@@ -448,21 +363,11 @@
                             ],
                             "description": "Environment; must be compatible with the category (RN-01 table)"
                           },
-                          "location": {
-                            "type": "object",
-                            "properties": {
-                              "lat": {
-                                "type": "number"
-                              },
-                              "lon": {
-                                "type": "number"
-                              }
-                            },
-                            "required": [
-                              "lat",
-                              "lon"
-                            ],
-                            "additionalProperties": false
+                          "lat": {
+                            "type": "number"
+                          },
+                          "lon": {
+                            "type": "number"
                           },
                           "description": {
                             "type": "string"
@@ -495,7 +400,8 @@
                           "name",
                           "category",
                           "environment",
-                          "location",
+                          "lat",
+                          "lon",
                           "description",
                           "createdAt",
                           "updatedAt",
@@ -635,21 +541,11 @@
                       ],
                       "description": "Environment; must be compatible with the category (RN-01 table)"
                     },
-                    "location": {
-                      "type": "object",
-                      "properties": {
-                        "lat": {
-                          "type": "number"
-                        },
-                        "lon": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "lat",
-                        "lon"
-                      ],
-                      "additionalProperties": false
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
                     },
                     "description": {
                       "type": "string"
@@ -682,7 +578,8 @@
                     "name",
                     "category",
                     "environment",
-                    "location",
+                    "lat",
+                    "lon",
                     "description",
                     "createdAt",
                     "updatedAt",
@@ -778,7 +675,7 @@
         "tags": [
           "places"
         ],
-        "description": "Partial update of name, category, environment, location and/or description. The id is immutable. Each place can be edited at most once per calendar day in EDIT_LIMIT_TIMEZONE (default America/Sao_Paulo); further edits return 409 EDIT_LIMIT_REACHED.",
+        "description": "Partial update of name, category, environment, lat, lon and/or description. The id is immutable. Each place can be edited at most once per calendar day in the America/Sao_Paulo time zone; further edits return 409 EDIT_LIMIT_REACHED.",
         "requestBody": {
           "required": true,
           "content": {
@@ -788,9 +685,9 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 2,
+                    "minLength": 1,
                     "maxLength": 100,
-                    "description": "Place name (2–100 characters after trimming)",
+                    "description": "Place name (required, up to 100 characters after trimming)",
                     "example": "Parque da Aclimação"
                   },
                   "category": {
@@ -817,34 +714,25 @@
                     ],
                     "description": "Environment; must be compatible with the category (RN-01 table)"
                   },
-                  "location": {
-                    "type": "object",
-                    "properties": {
-                      "lat": {
-                        "type": "number",
-                        "minimum": -90,
-                        "maximum": 90,
-                        "example": -23.5735
-                      },
-                      "lon": {
-                        "type": "number",
-                        "minimum": -180,
-                        "maximum": 180,
-                        "example": -46.6309
-                      }
-                    },
-                    "required": [
-                      "lat",
-                      "lon"
-                    ],
-                    "additionalProperties": false,
-                    "description": "WGS84 coordinate in decimal degrees"
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "Latitude in decimal degrees (WGS84)",
+                    "example": -23.5735
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180,
+                    "description": "Longitude in decimal degrees (WGS84)",
+                    "example": -46.6309
                   },
                   "description": {
                     "type": "string",
-                    "minLength": 10,
+                    "minLength": 1,
                     "maxLength": 280,
-                    "description": "Short description (10–280 characters after trimming; line breaks allowed)",
+                    "description": "Short description (required, up to 280 characters after trimming)",
                     "example": "Parque urbano com lago, pista de caminhada e muitas árvores."
                   }
                 },
@@ -903,21 +791,11 @@
                       ],
                       "description": "Environment; must be compatible with the category (RN-01 table)"
                     },
-                    "location": {
-                      "type": "object",
-                      "properties": {
-                        "lat": {
-                          "type": "number"
-                        },
-                        "lon": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "lat",
-                        "lon"
-                      ],
-                      "additionalProperties": false
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
                     },
                     "description": {
                       "type": "string"
@@ -950,7 +828,8 @@
                     "name",
                     "category",
                     "environment",
-                    "location",
+                    "lat",
+                    "lon",
                     "description",
                     "createdAt",
                     "updatedAt",
@@ -1216,21 +1095,11 @@
                     "placeName": {
                       "type": "string"
                     },
-                    "location": {
-                      "type": "object",
-                      "properties": {
-                        "lat": {
-                          "type": "number"
-                        },
-                        "lon": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "lat",
-                        "lon"
-                      ],
-                      "additionalProperties": false
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
                     },
                     "forecast": {
                       "type": "object",
@@ -1303,12 +1172,6 @@
                                   "null"
                                 ]
                               },
-                              "precipitationProbabilityMaxPercent": {
-                                "type": [
-                                  "number",
-                                  "null"
-                                ]
-                              },
                               "sunrise": {
                                 "description": "Local time (ISO 8601, no offset)",
                                 "type": [
@@ -1329,7 +1192,6 @@
                               "temperatureMaxC",
                               "temperatureMinC",
                               "precipitationSumMm",
-                              "precipitationProbabilityMaxPercent",
                               "sunrise",
                               "sunset"
                             ],
@@ -1391,7 +1253,8 @@
                   "required": [
                     "placeId",
                     "placeName",
-                    "location",
+                    "lat",
+                    "lon",
                     "forecast",
                     "source",
                     "fetchedAt",
@@ -1615,10 +1478,6 @@
     {
       "name": "weather",
       "description": "RN-07 (Open-Meteo)"
-    },
-    {
-      "name": "health",
-      "description": "Operational"
     }
   ]
 }

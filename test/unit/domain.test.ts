@@ -10,7 +10,8 @@ const valid = {
   name: 'Parque da Aclimação',
   category: 'park',
   environment: 'urban',
-  location: { lat: -23.5735, lon: -46.6309 },
+  lat: -23.5735,
+  lon: -46.6309,
   description: 'Parque urbano com lago e pista de caminhada.',
 };
 
@@ -51,13 +52,16 @@ describe('createPlaceBodySchema', () => {
       false,
     );
     assert.equal(createPlaceBodySchema.safeParse({ ...valid, id: 'x' }).success, false);
+    assert.equal(createPlaceBodySchema.safeParse({ ...valid, lat: 91, lon: 0 }).success, false);
+    assert.equal(createPlaceBodySchema.safeParse({ ...valid, lat: '1' }).success, false);
+  });
+
+  it('rejects empty (or blank) required text and accepts short descriptions', () => {
+    assert.equal(createPlaceBodySchema.safeParse({ ...valid, name: '   ' }).success, false);
+    assert.equal(createPlaceBodySchema.safeParse({ ...valid, description: '' }).success, false);
     assert.equal(
-      createPlaceBodySchema.safeParse({ ...valid, location: { lat: 91, lon: 0 } }).success,
-      false,
-    );
-    assert.equal(
-      createPlaceBodySchema.safeParse({ ...valid, location: { lat: '1', lon: 0 } }).success,
-      false,
+      createPlaceBodySchema.safeParse({ ...valid, description: 'Bonito' }).success,
+      true,
     );
   });
 
@@ -112,11 +116,13 @@ describe('loadConfig', () => {
     const config = loadConfig({});
     assert.equal(config.duplicateRadiusMeters, 100);
     assert.equal(config.weatherCacheTtlSeconds, 3600);
-    assert.equal(config.editLimitTimeZone, 'America/Sao_Paulo');
   });
 
   it('fails fast on invalid values', () => {
-    assert.throws(() => loadConfig({ EDIT_LIMIT_TIMEZONE: 'Mars/Olympus' }), /EDIT_LIMIT_TIMEZONE/);
+    assert.throws(
+      () => loadConfig({ WEATHER_CACHE_TTL_SECONDS: '0' }),
+      /WEATHER_CACHE_TTL_SECONDS/,
+    );
     assert.throws(() => loadConfig({ DUPLICATE_RADIUS_METERS: '-1' }), /DUPLICATE_RADIUS_METERS/);
   });
 });

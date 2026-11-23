@@ -7,11 +7,9 @@ import {
   jsonSchemaTransform,
   serializerCompiler,
   validatorCompiler,
-  type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Db } from 'mongodb';
-import { z } from 'zod';
-import type { AppConfig } from './config.js';
+import { EDIT_LIMIT_TIME_ZONE, OPEN_METEO_TIMEOUT_MS, type AppConfig } from './config.js';
 import { PlacesRepository } from './places/repository.js';
 import { placesRoutes } from './places/routes.js';
 import { PlacesService } from './places/service.js';
@@ -40,7 +38,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const clock = deps.clock ?? systemClock;
 
   const app = Fastify({
-    logger: deps.logger ?? { level: config.logLevel },
+    logger: deps.logger ?? { level: 'info' },
     // Untrusted input: keep payloads small (a place is well under 2 KB).
     bodyLimit: 16 * 1024,
     routerOptions: { ignoreTrailingSlash: true },
@@ -63,7 +61,6 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       tags: [
         { name: 'places', description: 'RN-01 a RN-06' },
         { name: 'weather', description: 'RN-07 (Open-Meteo)' },
-        { name: 'health', description: 'Operational' },
       ],
     },
     transform: jsonSchemaTransform,
@@ -109,40 +106,18 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const placesRepository = new PlacesRepository(db);
   const placesService = new PlacesService(placesRepository, {
     duplicateRadiusMeters: config.duplicateRadiusMeters,
-    editLimitTimeZone: config.editLimitTimeZone,
+    editLimitTimeZone: EDIT_LIMIT_TIME_ZONE,
     clock,
   });
   const weatherProvider =
     deps.weatherProvider ??
-    new OpenMeteoClient({ baseUrl: config.openMeteoBaseUrl, timeoutMs: config.openMeteoTimeoutMs });
-  const weatherCache = config.weatherCacheTtlSeconds > 0 ? new WeatherCache(db) : null;
+    new OpenMeteoClient({ baseUrl: config.openMeteoBaseUrl, timeoutMs: OPEN_METEO_TIMEOUT_MS });
+  const weatherCache = new WeatherCache(db);
   const weatherService = new WeatherService(placesService, weatherProvider, weatherCache, {
     cacheTtlSeconds: config.weatherCacheTtlSeconds,
     clock,
     logger: app.log,
   });
-
-  app.withTypeProvider<ZodTypeProvider>().get(
-    '/health',
-    {
-      schema: {
-        tags: ['health'],
-        summary: 'Liveness and database connectivity',
-        response: {
-          200: z.object({ status: z.literal('ok'), database: z.literal('up') }),
-          503: z.object({ status: z.literal('degraded'), database: z.literal('down') }),
-        },
-      },
-    },
-    async (_request, reply) => {
-      try {
-        await db.command({ ping: 1 });
-        return reply.code(200).send({ status: 'ok', database: 'up' });
-      } catch {
-        return reply.code(503).send({ status: 'degraded', database: 'down' });
-      }
-    },
-  );
 
   await app.register(placesRoutes, { placesService, weatherService });
 

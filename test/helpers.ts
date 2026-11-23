@@ -17,7 +17,6 @@ export function sampleOpenMeteoPayload() {
       temperature_2m_max: [30.8, 31.7],
       temperature_2m_min: [21.3, 21.7],
       precipitation_sum: [4.8, 8.5],
-      precipitation_probability_max: [97, null],
       sunrise: ['2026-11-23T05:11', '2026-11-24T05:11'],
       sunset: ['2026-11-23T18:34', '2026-11-24T18:35'],
     },
@@ -95,6 +94,7 @@ export const validPark = {
   name: 'Parque da Aclimação',
   category: 'park',
   environment: 'urban',
-  location: { lat: -23.5735, lon: -46.6309 },
+  lat: -23.5735,
+  lon: -46.6309,
   description: 'Parque urbano com lago, pista de caminhada e muitas árvores.',
 };

@@ -103,10 +103,8 @@ export class PlacesRepository {
     category: Category;
     point: GeoPoint;
     radiusMeters: number;
-    excludeId?: ObjectId;
   }): Promise<NearbyPlace[]> {
     const query: Filter<PlaceDocument> = { category: params.category };
-    if (params.excludeId) query._id = { $ne: params.excludeId };
     const rows = await this.collection
       .aggregate<PlaceDocument & { distanceMeters: number }>([
         {

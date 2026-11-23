@@ -9,7 +9,6 @@ export type ErrorCode =
   | 'WEATHER_PROVIDER_UNAVAILABLE'
   | 'WEATHER_PROVIDER_TIMEOUT'
   | 'WEATHER_PROVIDER_BAD_RESPONSE'
-  | 'NOT_IMPLEMENTED'
   | 'INTERNAL_ERROR';
 
 /** Domain/application error with an HTTP status and a stable, machine-readable code. */

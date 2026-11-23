@@ -1,45 +1,41 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
-function isValidTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
+/**
+ * RN-05 — time zone that defines the "day" of the daily edit limit (documented in
+ * docs/decisions.md). Fixed by design: the scope requires it to be documented, not configurable.
+ */
+export const EDIT_LIMIT_TIME_ZONE = 'America/Sao_Paulo';
 
+/** RN-07 — maximum wait for the Open-Meteo provider before answering 504. */
+export const OPEN_METEO_TIMEOUT_MS = 5000;
+
+/**
+ * Environment variables expected by the scope (§4.2). PORT and HOST are optional HTTP-server
+ * settings with safe defaults.
+ */
 const envSchema = z.object({
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  HOST: z.string().min(1).default('127.0.0.1'),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Aplicação
   MONGODB_URI: z.string().min(1).default('mongodb://localhost:27017'),
   MONGODB_DB: z.string().min(1).default('roles'),
+  // Open-Meteo
   OPEN_METEO_BASE_URL: z.url().default('https://api.open-meteo.com/v1'),
-  OPEN_METEO_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
-  WEATHER_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).default(3600),
+  WEATHER_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  // Regras de negócio
   DUPLICATE_RADIUS_METERS: z.coerce.number().positive().default(100),
-  EDIT_LIMIT_TIMEZONE: z
-    .string()
-    .default('America/Sao_Paulo')
-    .refine(isValidTimeZone, 'must be a valid IANA time zone'),
+  // Servidor HTTP (opcionais)
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().min(1).default('127.0.0.1'),
 });
-
-export type Env = z.infer<typeof envSchema>;
 
 export interface AppConfig {
   port: number;
   host: string;
-  logLevel: Env['LOG_LEVEL'];
   mongodbUri: string;
   mongodbDb: string;
   openMeteoBaseUrl: string;
-  openMeteoTimeoutMs: number;
-  /** 0 disables the weather cache. */
   weatherCacheTtlSeconds: number;
   duplicateRadiusMeters: number;
-  editLimitTimeZone: string;
 }
 
 /** Parses and validates environment variables. Fails fast with a readable message. */
@@ -55,14 +51,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: env.PORT,
     host: env.HOST,
-    logLevel: env.LOG_LEVEL,
     mongodbUri: env.MONGODB_URI,
     mongodbDb: env.MONGODB_DB,
     openMeteoBaseUrl: env.OPEN_METEO_BASE_URL.replace(/\/+$/, ''),
-    openMeteoTimeoutMs: env.OPEN_METEO_TIMEOUT_MS,
     weatherCacheTtlSeconds: env.WEATHER_CACHE_TTL_SECONDS,
     duplicateRadiusMeters: env.DUPLICATE_RADIUS_METERS,
-    editLimitTimeZone: env.EDIT_LIMIT_TIMEZONE,
   };
 }
 

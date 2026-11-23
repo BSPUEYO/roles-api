@@ -1,4 +1,3 @@
-import type { ObjectId } from 'mongodb';
 import { AppError } from '../shared/errors.js';
 import { calendarDay, nextCalendarDay, type Clock } from '../shared/clock.js';
 import { isEnvironmentAllowed } from './categories.js';
@@ -32,7 +31,8 @@ export function toPlaceDto(doc: PlaceDocument): PlaceDto {
     name: doc.name,
     category: doc.category,
     environment: doc.environment,
-    location: { lat, lon },
+    lat,
+    lon,
     description: doc.description,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -64,7 +64,7 @@ export class PlacesService {
   /** RN-01 (+ RN-03). */
   async create(input: CreatePlaceInput): Promise<PlaceDto> {
     const nameNormalized = normalizeName(input.name);
-    const location = toGeoPoint(input.location.lat, input.location.lon);
+    const location = toGeoPoint(input.lat, input.lon);
     await this.assertNoDuplicate({ category: input.category, nameNormalized, location });
 
     const now = this.options.clock();
@@ -105,7 +105,7 @@ export class PlacesService {
     };
   }
 
-  /** RN-04 (+ RN-05 daily limit, RN-01 validations, RN-03 duplicate check). */
+  /** RN-04 (+ RN-05 daily limit and RN-01 validations on the merged result). */
   async update(id: string, input: UpdatePlaceInput): Promise<PlaceDto> {
     const current = await this.getDocument(id);
     const now = this.options.clock();
@@ -137,18 +137,9 @@ export class PlacesService {
     if (input.category !== undefined) changes.category = input.category;
     if (input.environment !== undefined) changes.environment = input.environment;
     if (input.description !== undefined) changes.description = input.description;
-    if (input.location !== undefined) {
-      changes.location = toGeoPoint(input.location.lat, input.location.lon);
-    }
-
-    // RN-03 also protects edits: changing name/category/location must not create a duplicate.
-    if (changes.name !== undefined || changes.category !== undefined || changes.location) {
-      await this.assertNoDuplicate({
-        category,
-        nameNormalized: changes.nameNormalized ?? current.nameNormalized,
-        location: changes.location ?? current.location,
-        excludeId: current._id,
-      });
+    if (input.lat !== undefined || input.lon !== undefined) {
+      const [currentLon, currentLat] = current.location.coordinates;
+      changes.location = toGeoPoint(input.lat ?? currentLat, input.lon ?? currentLon);
     }
 
     const updated = await this.repository.updateIfNotEditedOn(current._id, today, changes, now);
@@ -186,13 +177,11 @@ export class PlacesService {
     category: PlaceDocument['category'];
     nameNormalized: string;
     location: PlaceDocument['location'];
-    excludeId?: ObjectId;
   }): Promise<void> {
     const nearby = await this.repository.findNearbySameCategory({
       category: params.category,
       point: params.location,
       radiusMeters: this.options.duplicateRadiusMeters,
-      excludeId: params.excludeId,
     });
     const conflict = nearby.find(({ place }) =>
       areNormalizedNamesSimilar(params.nameNormalized, place.nameNormalized),

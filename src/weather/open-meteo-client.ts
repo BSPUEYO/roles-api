@@ -32,7 +32,6 @@ const providerResponseSchema = z.object({
     temperature_2m_max: z.array(nullableNumber),
     temperature_2m_min: z.array(nullableNumber),
     precipitation_sum: z.array(nullableNumber),
-    precipitation_probability_max: z.array(nullableNumber),
     sunrise: z.array(z.string().nullable()),
     sunset: z.array(z.string().nullable()),
   }),
@@ -43,7 +42,6 @@ export interface DailyForecast {
   temperatureMaxC: number | null;
   temperatureMinC: number | null;
   precipitationSumMm: number | null;
-  precipitationProbabilityMaxPercent: number | null;
   sunrise: string | null;
   sunset: string | null;
 }
@@ -86,8 +84,7 @@ export class OpenMeteoClient implements WeatherProvider {
       latitude: String(lat),
       longitude: String(lon),
       current: 'temperature_2m,precipitation',
-      daily:
-        'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset',
       timezone: 'auto',
       forecast_days: String(this.options.forecastDays ?? 7),
     });
@@ -180,7 +177,6 @@ function mapForecast(data: z.infer<typeof providerResponseSchema>): Forecast {
       temperatureMaxC: d.temperature_2m_max[i] ?? null,
       temperatureMinC: d.temperature_2m_min[i] ?? null,
       precipitationSumMm: d.precipitation_sum[i] ?? null,
-      precipitationProbabilityMaxPercent: d.precipitation_probability_max[i] ?? null,
       sunrise: d.sunrise[i] ?? null,
       sunset: d.sunset[i] ?? null,
     })),

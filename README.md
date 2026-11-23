@@ -4,17 +4,17 @@ API REST de **catálogo de locais com pegada de natureza** (trilhas, cachoeiras,
 
 O cliente da API **cadastra, consulta, edita e exclui locais** e **consulta a previsão do tempo** antes de sair.
 
-| Regra | Descrição                                                     | Status | Endpoint                             |
-| ----- | ------------------------------------------------------------- | ------ | ------------------------------------ |
-| RN-01 | Cadastro (categoria × ambiente, GeoJSON `Point` + `2dsphere`) | ✅     | `POST /places`                       |
-| RN-02 | Leitura pública (lista paginada com filtros + ficha)          | ✅     | `GET /places`, `GET /places/{id}`    |
-| RN-03 | Duplicidade (mesma categoria, ≤ 100 m, nome semelhante)       | ✅     | `POST /places`, `PATCH /places/{id}` |
-| RN-04 | Edição (id imutável, validações da RN-01)                     | ✅     | `PATCH /places/{id}`                 |
-| RN-05 | Limite de 1 edição por dia (`America/Sao_Paulo`)              | ✅     | `PATCH /places/{id}`                 |
-| RN-06 | Exclusão física (_hard delete_)                               | ✅     | `DELETE /places/{id}`                |
-| RN-07 | Previsão Open-Meteo + atribuição + 429/5xx + cache TTL 1 h    | ✅     | `GET /places/{id}/weather`           |
+| Regra | Descrição                                                           | Status | Endpoint                          |
+| ----- | ------------------------------------------------------------------- | ------ | --------------------------------- |
+| RN-01 | Cadastro (categoria × ambiente, GeoJSON `Point` + `2dsphere`)       | ✅     | `POST /places`                    |
+| RN-02 | Leitura pública (lista paginada com filtros + ficha)                | ✅     | `GET /places`, `GET /places/{id}` |
+| RN-03 | Duplicidade no cadastro (mesma categoria, ≤ 100 m, nome semelhante) | ✅     | `POST /places`                    |
+| RN-04 | Edição (id imutável, validações da RN-01)                           | ✅     | `PATCH /places/{id}`              |
+| RN-05 | Limite de 1 edição por dia (`America/Sao_Paulo`)                    | ✅     | `PATCH /places/{id}`              |
+| RN-06 | Exclusão física (_hard delete_)                                     | ✅     | `DELETE /places/{id}`             |
+| RN-07 | Previsão Open-Meteo + atribuição + 429/5xx + cache TTL 1 h          | ✅     | `GET /places/{id}/weather`        |
 
-Complementares entregues: **seed**, **testes automatizados** (unitários + integração com MongoDB real), **ESLint + Prettier + typecheck**, **Docker Compose opcional** e **CI no GitHub Actions** (checks, Gitleaks, Semgrep, auditoria de dependências). Autenticação **não** foi implementada (opcional; tudo é público nesta versão).
+Itens complementares sugeridos (§3.2) entregues: **seed de dados**, **testes automatizados** (unitários + integração com MongoDB real), **containers** (Docker Compose, opcional) e **análise estática** (§4.1: ESLint + Prettier com typecheck separado, Semgrep, Gitleaks, OSV-Scanner + `npm audit`, localmente e no GitHub Actions). **Autenticação não foi implementada** (opcional; tudo é público nesta versão — §1.4).
 
 - 📄 Documentação OpenAPI: `http://localhost:3000/docs` (Swagger UI) · `http://localhost:3000/docs/json` · [`docs/openapi.json`](docs/openapi.json)
 - 🧭 Decisões e suposições: [`docs/decisions.md`](docs/decisions.md)
@@ -92,18 +92,17 @@ npm run db:up        # = docker compose up -d mongo
 cp .env.example .env      # Windows (PowerShell): Copy-Item .env.example .env
 ```
 
-| Variável                    | Padrão                          | Descrição                                      |
-| --------------------------- | ------------------------------- | ---------------------------------------------- |
-| `PORT`                      | `3000`                          | Porta HTTP                                     |
-| `HOST`                      | `127.0.0.1`                     | Interface de escuta (`0.0.0.0` em container)   |
-| `LOG_LEVEL`                 | `info`                          | `fatal`…`trace` ou `silent`                    |
-| `MONGODB_URI`               | `mongodb://localhost:27017`     | Conexão com o MongoDB                          |
-| `MONGODB_DB`                | `roles`                         | Nome do banco                                  |
-| `OPEN_METEO_BASE_URL`       | `https://api.open-meteo.com/v1` | Base da API Open-Meteo                         |
-| `OPEN_METEO_TIMEOUT_MS`     | `5000`                          | Timeout da chamada ao provedor                 |
-| `WEATHER_CACHE_TTL_SECONDS` | `3600`                          | TTL do cache da previsão (`0` desliga o cache) |
-| `DUPLICATE_RADIUS_METERS`   | `100`                           | Raio da regra de duplicidade (RN-03)           |
-| `EDIT_LIMIT_TIMEZONE`       | `America/Sao_Paulo`             | Fuso que define o "dia" da RN-05               |
+As variáveis são exatamente as esperadas pelo escopo (§4.2):
+
+| Variável                    | Padrão                          | Descrição                                                  |
+| --------------------------- | ------------------------------- | ---------------------------------------------------------- |
+| `MONGODB_URI`               | `mongodb://localhost:27017`     | Conexão com o MongoDB                                      |
+| `MONGODB_DB`                | `roles`                         | Nome do banco                                              |
+| `OPEN_METEO_BASE_URL`       | `https://api.open-meteo.com/v1` | Base da API Open-Meteo                                     |
+| `WEATHER_CACHE_TTL_SECONDS` | `3600`                          | TTL do cache da previsão (RN-07; o cache foi implementado) |
+| `DUPLICATE_RADIUS_METERS`   | `100`                           | Raio da regra de duplicidade (RN-03)                       |
+
+Opcionais do servidor HTTP: `PORT` (padrão `3000`) e `HOST` (padrão `127.0.0.1`; use `0.0.0.0` em container).
 
 A configuração é validada com Zod na inicialização: valores inválidos derrubam a API com uma mensagem clara. O `.env` é lido automaticamente se existir; variáveis já definidas no ambiente têm precedência.
 
@@ -118,7 +117,7 @@ npm run build && npm start   # produção (JavaScript compilado em dist/)
 A API sobe em `http://localhost:3000` e cria os índices necessários (`2dsphere` e TTL) automaticamente.
 
 - Swagger UI: <http://localhost:3000/docs>
-- Health check: <http://localhost:3000/health>
+- Especificação OpenAPI (JSON): <http://localhost:3000/docs/json>
 
 ### 5. (Opcional) Dados de demonstração
 
@@ -141,7 +140,7 @@ docker compose --profile api up --build   # MongoDB + API em http://localhost:30
 # RN-01 — cadastrar
 curl -X POST http://localhost:3000/places \
   -H "Content-Type: application/json" \
-  -d '{"name":"Parque da Aclimacao","category":"park","environment":"urban","location":{"lat":-23.5735,"lon":-46.6309},"description":"Parque urbano com lago e pista de caminhada."}'
+  -d '{"name":"Parque da Aclimacao","category":"park","environment":"urban","lat":-23.5735,"lon":-46.6309,"description":"Parque urbano com lago e pista de caminhada."}'
 
 # RN-02 — listar / consultar
 curl "http://localhost:3000/places?category=park&page=1&limit=20"
@@ -223,6 +222,12 @@ npm test              # unitários + integração (precisa de MongoDB em MONGODB
 npm run test:unit     # só unitários (sem banco)
 npm run check         # tudo acima
 npm run openapi:export  # regenera docs/openapi.json
+
+# Análise estática de segurança (§4.1) — usam Docker
+npm run sast          # Semgrep (regras em .semgrep/, exceções em .semgrepignore)
+npm run secrets       # Gitleaks (config em .gitleaks.toml)
+npm run deps:audit    # npm audit
+npm run deps:osv      # OSV-Scanner
 ```
 
 Os testes de integração usam um banco descartável (`roles_test_<aleatório>`), apagado ao final, e um **relógio** e um **fetch do Open-Meteo falsos** — assim RN-05 (virada do dia) e RN-07 (TTL, 429, 5xx) são testados de forma determinística, sem rede.
@@ -245,7 +250,7 @@ src/
     routes.ts             # rotas HTTP (inclui /places/{id}/weather)
   weather/
     open-meteo-client.ts  # cliente Open-Meteo, timeout e mapeamento de 429/5xx
-    cache.ts              # cache MongoDB com índice TTL (opcional)
+    cache.ts              # cache MongoDB com índice TTL de 1 h (otimização opcional)
     service.ts            # orquestra cache + provedor (RN-07)
   shared/                 # erros de domínio e relógio injetável
 scripts/                  # seed e exportação do OpenAPI

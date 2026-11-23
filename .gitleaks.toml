@@ -1,0 +1,7 @@
+# Configuração versionada do Gitleaks: regras padrão + allowlist explícita.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores de exemplo sem segredo (connection string local do .env.example)"
+paths = ['''\.env\.example$''']

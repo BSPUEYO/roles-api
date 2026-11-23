@@ -11,7 +11,8 @@ import {
 export interface PlaceWeather {
   placeId: string;
   placeName: string;
-  location: { lat: number; lon: number };
+  lat: number;
+  lon: number;
   forecast: Forecast;
   source: 'provider' | 'cache';
   fetchedAt: string;
@@ -29,13 +30,9 @@ export class WeatherService {
   constructor(
     private readonly places: PlacesService,
     private readonly provider: WeatherProvider,
-    private readonly cache: WeatherCache | null,
+    private readonly cache: WeatherCache,
     private readonly options: WeatherServiceOptions,
   ) {}
-
-  get cacheEnabled(): boolean {
-    return this.cache !== null && this.options.cacheTtlSeconds > 0;
-  }
 
   async getForPlace(id: string): Promise<PlaceWeather> {
     const place = await this.places.getDocument(id);
@@ -48,36 +45,33 @@ export class WeatherService {
     const base = {
       placeId: place._id.toHexString(),
       placeName: place.name,
-      location: { lat, lon },
+      lat,
+      lon,
       attribution: OPEN_METEO_ATTRIBUTION,
     };
 
-    if (this.cacheEnabled) {
-      try {
-        const cached = await this.cache!.get(key, now);
-        if (cached) {
-          return {
-            ...base,
-            forecast: cached.forecast,
-            source: 'cache',
-            fetchedAt: cached.fetchedAt.toISOString(),
-          };
-        }
-      } catch (error) {
-        // The cache is an optimization: never fail the request because of it.
-        this.options.logger.warn({ err: error, key }, 'weather cache read failed');
+    try {
+      const cached = await this.cache.get(key, now);
+      if (cached) {
+        return {
+          ...base,
+          forecast: cached.forecast,
+          source: 'cache',
+          fetchedAt: cached.fetchedAt.toISOString(),
+        };
       }
+    } catch (error) {
+      // The cache is an optimization: never fail the request because of it.
+      this.options.logger.warn({ err: error, key }, 'weather cache read failed');
     }
 
     // Query the rounded coordinate so the cached value matches its key.
     const forecast = await this.provider.getForecast(roundedLat, roundedLon);
 
-    if (this.cacheEnabled) {
-      try {
-        await this.cache!.set(key, forecast, now, this.options.cacheTtlSeconds);
-      } catch (error) {
-        this.options.logger.warn({ err: error, key }, 'weather cache write failed');
-      }
+    try {
+      await this.cache.set(key, forecast, now, this.options.cacheTtlSeconds);
+    } catch (error) {
+      this.options.logger.warn({ err: error, key }, 'weather cache write failed');
     }
 
     return { ...base, forecast, source: 'provider', fetchedAt: now.toISOString() };

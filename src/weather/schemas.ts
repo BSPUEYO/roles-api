@@ -5,7 +5,8 @@ const n = z.number().nullable();
 export const placeWeatherSchema = z.object({
   placeId: z.string(),
   placeName: z.string(),
-  location: z.object({ lat: z.number(), lon: z.number() }),
+  lat: z.number(),
+  lon: z.number(),
   forecast: z.object({
     latitude: z
       .number()
@@ -26,7 +27,6 @@ export const placeWeatherSchema = z.object({
         temperatureMaxC: n,
         temperatureMinC: n,
         precipitationSumMm: n,
-        precipitationProbabilityMaxPercent: n,
         sunrise: z.string().nullable().meta({ description: 'Local time (ISO 8601, no offset)' }),
         sunset: z.string().nullable().meta({ description: 'Local time (ISO 8601, no offset)' }),
       }),

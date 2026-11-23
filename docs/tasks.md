@@ -5,12 +5,11 @@ O trabalho foi quebrado em tarefas pequenas e verificáveis, conforme a instruç
 **Legenda:** ✅ concluída · 🔁 coberta por teste automatizado
 
 ```text
-T00 ─► T01 ─► T02 ─► T03 ─► T04 ─► T05 ─► T06
-                       │      │      │
-                       │      │      └─► T07 (RN-05)
-                       │      └─► T08 (RN-06)
-                       └─► T09 ─► T10 (RN-07)
-T11 (seed) · T12 (testes) · T13 (qualidade/CI) · T14 (docs) — transversais
+T00 ─► T01 ─► T02 ─► T03 ─► T04 (RN-01) ─┬─► T05 (RN-02) ─► T10 (RN-07)
+                                         ├─► T06 (RN-03) ─► T11 (seed)
+                                         ├─► T07 (RN-04) ─► T08 (RN-05)
+                                         └─► T09 (RN-06)
+T12 (testes) · T13 (análise estática/CI) · T14 (docs/entrega) — transversais
 ```
 
 ---
@@ -33,8 +32,8 @@ T11 (seed) · T12 (testes) · T13 (qualidade/CI) · T14 (docs) — transversais
 
 - **Regra:** P0.
 - **Dependências:** T01.
-- **Aceite:** variáveis validadas com Zod (_fail fast_); a API conecta no `MONGODB_URI`; `GET /health` retorna `{status:"ok",database:"up"}`; mensagem clara quando o Mongo está fora.
-- **Conferir:** `npm run dev` e `curl localhost:3000/health`.
+- **Aceite:** variáveis validadas com Zod (_fail fast_); a API conecta no `MONGODB_URI` e cria os índices; mensagem clara quando o Mongo está fora.
+- **Conferir:** `npm run dev` (log `Server listening`).
 
 ### T03 — Servidor HTTP, OpenAPI e contrato de erro ✅ 🔁
 
@@ -48,7 +47,7 @@ T11 (seed) · T12 (testes) · T13 (qualidade/CI) · T14 (docs) — transversais
 - **Regra:** RN-01 (obrigatória).
 - **Dependências:** T03.
 - **Aceite:**
-  - `POST /places` com os 5 campos retorna `201` com `id` e header `Location`;
+  - `POST /places` com os campos obrigatórios (`name`, `category`, `environment`, `lat`, `lon`, `description`) retorna `201` com `id` e header `Location`;
   - ambiente incompatível com a categoria retorna `400`;
   - campo ausente ou desconhecido retorna `400`;
   - coordenada fora da faixa retorna `400`;
@@ -78,12 +77,11 @@ T11 (seed) · T12 (testes) · T13 (qualidade/CI) · T14 (docs) — transversais
 ### T07 — RN-04: edição ✅ 🔁
 
 - **Regra:** RN-04.
-- **Dependências:** T04 e T06.
+- **Dependências:** T04.
 - **Aceite:**
   - `PATCH /places/{id}` parcial, com o `id` imutável;
-  - as validações da RN-01 valem no resultado mesclado;
-  - corpo vazio retorna 400;
-  - edição que geraria duplicata retorna 409.
+  - as validações da RN-01 valem no resultado mesclado (incluindo `lat`/`lon` parciais);
+  - corpo vazio retorna 400.
 - **Conferir:** `requests.http` passo 4a.
 
 ### T08 — RN-05: limite diário ✅ 🔁
@@ -128,7 +126,7 @@ T11 (seed) · T12 (testes) · T13 (qualidade/CI) · T14 (docs) — transversais
 ### T13 — Qualidade e CI ✅
 
 - **Dependências:** T01.
-- **Aceite:** `npm run check` (typecheck, ESLint, Prettier e testes) passa; a CI no GitHub Actions roda o check com MongoDB, `npm audit`, Gitleaks, Semgrep e OSV-Scanner.
+- **Aceite:** `npm run check` (typecheck, ESLint, Prettier e testes) passa; Semgrep com regras e exceções versionadas (`.semgrep/`, `.semgrepignore`), Gitleaks (`.gitleaks.toml`), OSV-Scanner e `npm audit` sem achados — localmente (`npm run sast`, `secrets`, `deps:*`) e na CI do GitHub Actions.
 
 ### T14 — Documentação e entrega ✅
 

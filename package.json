@@ -16,7 +16,11 @@
     "openapi:export": "tsx scripts/export-openapi.ts",
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "sast": "docker run --rm -v \"$PWD:/src\" -w /src semgrep/semgrep semgrep scan --config .semgrep/roles.yml --config p/typescript --config p/nodejs --config p/secrets --error --metrics=off",
+    "secrets": "docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:latest git /repo --config /repo/.gitleaks.toml --redact",
+    "deps:audit": "npm audit --audit-level=high",
+    "deps:osv": "docker run --rm -v \"$PWD:/src\" ghcr.io/google/osv-scanner:latest scan source --lockfile=/src/package-lock.json"
   },
   "license": "UNLICENSED",
   "type": "module",

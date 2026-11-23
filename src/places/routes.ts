@@ -82,9 +82,9 @@ export const placesRoutes: FastifyPluginAsync<PlacesRoutesOptions> = async (app,
         tags,
         summary: 'Edit a place (RN-04, RN-05)',
         description:
-          'Partial update of name, category, environment, location and/or description. ' +
+          'Partial update of name, category, environment, lat, lon and/or description. ' +
           'The id is immutable. Each place can be edited at most once per calendar day in ' +
-          'EDIT_LIMIT_TIMEZONE (default America/Sao_Paulo); further edits return 409 EDIT_LIMIT_REACHED.',
+          'the America/Sao_Paulo time zone; further edits return 409 EDIT_LIMIT_REACHED.',
         params: placeIdParamsSchema,
         body: updatePlaceBodySchema,
         response: { 200: placeSchema, 400: errorSchema, 404: errorSchema, 409: errorSchema },

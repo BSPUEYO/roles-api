@@ -14,7 +14,8 @@ Content-Type: application/json
   "name": "Parque da Aclimação",
   "category": "park",
   "environment": "urban",
-  "location": { "lat": -23.5735, "lon": -46.6309 },
+  "lat": -23.5735,
+  "lon": -46.6309,
   "description": "Parque urbano com lago, pista de caminhada e muitas árvores."
 }
 
@@ -26,7 +27,8 @@ Content-Type: application/json
   "name": "Parque Qualquer",
   "category": "park",
   "environment": "nature",
-  "location": { "lat": -23.5, "lon": -46.6 },
+  "lat": -23.5,
+  "lon": -46.6,
   "description": "Parque não pode ser de natureza pela tabela."
 }
 
@@ -38,7 +40,8 @@ Content-Type: application/json
   "name": "Parque Aclimacao",
   "category": "park",
   "environment": "urban",
-  "location": { "lat": -23.5738, "lon": -46.6307 },
+  "lat": -23.5738,
+  "lon": -46.6307,
   "description": "O mesmo parque cadastrado de novo."
 }
 

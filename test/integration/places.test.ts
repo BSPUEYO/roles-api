@@ -34,7 +34,8 @@ describe('RN-01 — create', () => {
     const body = res.json();
     assert.match(body.id, /^[0-9a-f]{24}$/);
     assert.equal(res.headers.location, `/places/${body.id}`);
-    assert.deepEqual(body.location, validPark.location);
+    assert.equal(body.lat, validPark.lat);
+    assert.equal(body.lon, validPark.lon);
     assert.equal(body.lastEditedAt, null);
 
     const stored = await ctx.db.collection('places').findOne({});
@@ -53,7 +54,7 @@ describe('RN-01 — create', () => {
   });
 
   it('rejects missing required fields', async () => {
-    for (const field of ['name', 'category', 'environment', 'location', 'description']) {
+    for (const field of ['name', 'category', 'environment', 'lat', 'lon', 'description']) {
       const body: Record<string, unknown> = { ...validPark };
       delete body[field];
       const res = await createPlace(body);
@@ -80,7 +81,8 @@ describe('RN-02 — public read', () => {
       name: 'Trilha da Pedra Grande',
       category: 'trail',
       environment: 'nature',
-      location: { lat: -23.4, lon: -46.6 },
+      lat: -23.4,
+      lon: -46.6,
       description: 'Trilha de nível moderado com vista da cidade.',
     });
 
@@ -119,7 +121,8 @@ describe('RN-03 — duplicates', () => {
     const res = await createPlace({
       ...validPark,
       name: 'Parque Aclimacao',
-      location: { lat: -23.5738, lon: -46.6307 },
+      lat: -23.5738,
+      lon: -46.6307,
     });
     assert.equal(res.statusCode, 409);
     const { error } = res.json();
@@ -129,7 +132,7 @@ describe('RN-03 — duplicates', () => {
 
   it('allows the same name farther than 100 m', async () => {
     await createPlace();
-    const res = await createPlace({ ...validPark, location: { lat: -23.5755, lon: -46.6309 } }); // ~220 m
+    const res = await createPlace({ ...validPark, lat: -23.5755, lon: -46.6309 }); // ~220 m
     assert.equal(res.statusCode, 201);
   });
 
@@ -230,22 +233,18 @@ describe('RN-04 / RN-05 — edit with daily limit', () => {
     assert.deepEqual(codes, [200, 409]);
   });
 
-  it('rejects an edit that would create a duplicate', async () => {
-    await createPlace();
-    const other = (
-      await createPlace({
-        ...validPark,
-        name: 'Parque Ibirapuera',
-        location: { lat: -23.58, lon: -46.65 },
-      })
-    ).json();
+  it('merges a partial coordinate (only lat) with the stored lon', async () => {
+    const created = (await createPlace()).json();
     const res = await ctx.app.inject({
       method: 'PATCH',
-      url: `/places/${other.id}`,
-      payload: { name: 'Parque Aclimação', location: { lat: -23.5736, lon: -46.6309 } },
+      url: `/places/${created.id}`,
+      payload: { lat: -23.574 },
     });
-    assert.equal(res.statusCode, 409);
-    assert.equal(res.json().error.code, 'DUPLICATE_PLACE');
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json().lat, -23.574);
+    assert.equal(res.json().lon, validPark.lon);
+    const stored = await ctx.db.collection('places').findOne({});
+    assert.deepEqual(stored?.location.coordinates, [validPark.lon, -23.574]);
   });
 
   it('returns 404 when editing a missing place', async () => {
@@ -324,11 +323,7 @@ describe('RN-07 — weather', () => {
 });
 
 describe('Operational', () => {
-  it('serves health, OpenAPI and a structured 404', async () => {
-    assert.deepEqual((await ctx.app.inject({ url: '/health' })).json(), {
-      status: 'ok',
-      database: 'up',
-    });
+  it('serves OpenAPI and a structured 404', async () => {
     const spec = (await ctx.app.inject({ url: '/docs/json' })).json();
     assert.equal(spec.openapi, '3.1.0');
     assert.ok(spec.paths['/places']);

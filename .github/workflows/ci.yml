@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
       - name: Run gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact --verbose
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --config /repo/.gitleaks.toml --redact --verbose
 
   sast:
     name: Semgrep (SAST)
@@ -51,7 +51,7 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep scan --config p/typescript --config p/nodejs --config p/secrets --error --metrics=off
+      - run: semgrep scan --config .semgrep/roles.yml --config p/typescript --config p/nodejs --config p/secrets --error --metrics=off
 
   dependencies:
     name: OSV-Scanner (dependencies)

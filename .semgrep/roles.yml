@@ -1,0 +1,15 @@
+rules:
+  - id: roles-no-console-log-in-src
+    message: Use the Fastify logger (request.log / app.log) instead of console.log in application code.
+    severity: WARNING
+    languages: [typescript]
+    paths:
+      include: ['src/**']
+    pattern: console.log(...)
+  - id: roles-no-mongo-where
+    message: '$where executes JavaScript inside MongoDB; never build queries with it.'
+    severity: ERROR
+    languages: [typescript]
+    pattern-either:
+      - pattern: '{ $where: $X }'
+      - pattern: "{ '$where': $X }"

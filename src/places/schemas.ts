@@ -14,33 +14,33 @@ const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_EXCEPT_NEWLINE = /[\u0000-\u0009\u000B-\u001F\u007F]/;
 
-export const NAME_MIN = 2;
+// The scope defines no length limits, only that every text must be "validado, limitado" (§1.4).
+// Required fields must not be empty; maximums keep the name and the "descrição curta" short.
 export const NAME_MAX = 100;
-export const DESCRIPTION_MIN = 10;
 export const DESCRIPTION_MAX = 280;
 
 export const nameSchema = z
   .string()
   .trim()
-  .min(NAME_MIN)
+  .min(1)
   .max(NAME_MAX)
   .refine((value) => !CONTROL_CHARS.test(value), 'must not contain control characters')
   .meta({
-    description: `Place name (${NAME_MIN}–${NAME_MAX} characters after trimming)`,
+    description: `Place name (required, up to ${NAME_MAX} characters after trimming)`,
     example: 'Parque da Aclimação',
   });
 
 export const descriptionSchema = z
   .string()
   .trim()
-  .min(DESCRIPTION_MIN)
+  .min(1)
   .max(DESCRIPTION_MAX)
   .refine(
     (value) => !CONTROL_CHARS_EXCEPT_NEWLINE.test(value),
     'must not contain control characters',
   )
   .meta({
-    description: `Short description (${DESCRIPTION_MIN}–${DESCRIPTION_MAX} characters after trimming; line breaks allowed)`,
+    description: `Short description (required, up to ${DESCRIPTION_MAX} characters after trimming)`,
     example: 'Parque urbano com lago, pista de caminhada e muitas árvores.',
   });
 
@@ -50,12 +50,17 @@ export const environmentSchema = z.enum(ENVIRONMENTS).meta({
   description: 'Environment; must be compatible with the category (RN-01 table)',
 });
 
-export const locationSchema = z
-  .strictObject({
-    lat: z.number().min(-90).max(90).meta({ example: -23.5735 }),
-    lon: z.number().min(-180).max(180).meta({ example: -46.6309 }),
-  })
-  .meta({ description: 'WGS84 coordinate in decimal degrees' });
+export const latSchema = z
+  .number()
+  .min(-90)
+  .max(90)
+  .meta({ description: 'Latitude in decimal degrees (WGS84)', example: -23.5735 });
+
+export const lonSchema = z
+  .number()
+  .min(-180)
+  .max(180)
+  .meta({ description: 'Longitude in decimal degrees (WGS84)', example: -46.6309 });
 
 export function compatibilityMessage(category: Category, environment: Environment): string {
   return `environment '${environment}' is not allowed for category '${category}' (allowed: ${allowedEnvironments(category).join(', ')})`;
@@ -67,7 +72,8 @@ export const createPlaceBodySchema = z
     name: nameSchema,
     category: categorySchema,
     environment: environmentSchema,
-    location: locationSchema,
+    lat: latSchema,
+    lon: lonSchema,
     description: descriptionSchema,
   })
   .superRefine((value, ctx) => {
@@ -83,15 +89,16 @@ export const createPlaceBodySchema = z
 
 /**
  * RN-04 — partial update. Every RN-01 field is editable; the id is immutable (unknown keys,
- * including `id`, are rejected). Category/environment compatibility is checked by the service
- * on the merged result, because the client may send only one of them.
+ * including `id`, are rejected). The RN-01 validations are applied by the service to the
+ * merged result (e.g. category/environment compatibility when only one of them is sent).
  */
 export const updatePlaceBodySchema = z
   .strictObject({
     name: nameSchema.optional(),
     category: categorySchema.optional(),
     environment: environmentSchema.optional(),
-    location: locationSchema.optional(),
+    lat: latSchema.optional(),
+    lon: lonSchema.optional(),
     description: descriptionSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, 'at least one field must be provided');
@@ -115,7 +122,8 @@ export const placeSchema = z.object({
   name: z.string(),
   category: categorySchema,
   environment: environmentSchema,
-  location: z.object({ lat: z.number(), lon: z.number() }),
+  lat: z.number(),
+  lon: z.number(),
   description: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
