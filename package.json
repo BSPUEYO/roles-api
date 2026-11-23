@@ -1,0 +1,45 @@
+{
+  "name": "roles-api",
+  "version": "1.0.0",
+  "description": "Rolês — API REST de catálogo de locais com pegada de natureza (Fase 1)",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --import tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:unit": "node --import tsx --test \"test/unit/**/*.test.ts\"",
+    "seed": "tsx scripts/seed.ts",
+    "openapi:export": "tsx scripts/export-openapi.ts",
+    "db:up": "docker compose up -d mongo",
+    "db:down": "docker compose down",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "mongodb": "^7.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.15.0",
+    "openapi-types": "^12.1.3",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.73.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  }
+}

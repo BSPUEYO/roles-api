@@ -1,0 +1,77 @@
+### Rolês API — cenário narrativo completo (seção 2.5 do escopo)
+### Use com a extensão "REST Client" do VS Code ou o cliente HTTP do JetBrains.
+@baseUrl = http://localhost:3000
+
+### Health
+GET {{baseUrl}}/health
+
+### 1. Ana cadastra o parque do bairro (RN-01)
+# @name created
+POST {{baseUrl}}/places
+Content-Type: application/json
+
+{
+  "name": "Parque da Aclimação",
+  "category": "park",
+  "environment": "urban",
+  "location": { "lat": -23.5735, "lon": -46.6309 },
+  "description": "Parque urbano com lago, pista de caminhada e muitas árvores."
+}
+
+### 1b. Ambiente incompatível com a categoria -> 400 VALIDATION_ERROR (RN-01)
+POST {{baseUrl}}/places
+Content-Type: application/json
+
+{
+  "name": "Parque Qualquer",
+  "category": "park",
+  "environment": "nature",
+  "location": { "lat": -23.5, "lon": -46.6 },
+  "description": "Parque não pode ser de natureza pela tabela."
+}
+
+### 2. Bruno tenta cadastrar o mesmo parque a ~40 m -> 409 DUPLICATE_PLACE (RN-03)
+POST {{baseUrl}}/places
+Content-Type: application/json
+
+{
+  "name": "Parque Aclimacao",
+  "category": "park",
+  "environment": "urban",
+  "location": { "lat": -23.5738, "lon": -46.6307 },
+  "description": "O mesmo parque cadastrado de novo."
+}
+
+### 3a. Carla lista os locais (RN-02)
+GET {{baseUrl}}/places?page=1&limit=20
+
+### 3b. Filtros (RN-02)
+GET {{baseUrl}}/places?category=park&environment=urban
+
+### 3c. Carla consulta a ficha do parque (RN-02)
+GET {{baseUrl}}/places/{{created.response.body.id}}
+
+### 4a. Ana corrige a descrição (RN-04)
+PATCH {{baseUrl}}/places/{{created.response.body.id}}
+Content-Type: application/json
+
+{
+  "description": "Parque com lago, pedalinho e pista de caminhada."
+}
+
+### 4b. Segunda edição no mesmo dia -> 409 EDIT_LIMIT_REACHED (RN-05)
+PATCH {{baseUrl}}/places/{{created.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Parque Aclimação"
+}
+
+### 5. Ana consulta a previsão do tempo (RN-07)
+GET {{baseUrl}}/places/{{created.response.body.id}}/weather
+
+### 6. O parque fecha e Ana o exclui (RN-06)
+DELETE {{baseUrl}}/places/{{created.response.body.id}}
+
+### 6b. Depois da exclusão -> 404 PLACE_NOT_FOUND
+GET {{baseUrl}}/places/{{created.response.body.id}}
